@@ -1,0 +1,148 @@
+{
+  "coderunner.clearPreviousOutput": {
+    "type": "boolean",
+    "default": true,
+    "title": "Clear Previous Output",
+    "description": "Clear the Output panel before each run.",
+    "category": "Code Runner",
+    "order": 10
+  },
+  "coderunner.saveFileBeforeRun": {
+    "type": "boolean",
+    "default": true,
+    "title": "Save File Before Run",
+    "description": "Automatically save the active file before running.",
+    "category": "Code Runner",
+    "order": 20
+  },
+  "coderunner.runInTerminal": {
+    "type": "boolean",
+    "default": false,
+    "title": "Run In Terminal",
+    "description": "Run code in the integrated Terminal (supports stdin) instead of the Output panel.",
+    "category": "Code Runner",
+    "order": 30
+  },
+  "coderunner.terminalReuse": {
+    "type": "boolean",
+    "default": true,
+    "title": "Reuse Terminal Session",
+    "description": "When Run In Terminal is on, reuse the existing \"Code Runner\" terminal instead of opening a new one each time.",
+    "category": "Code Runner",
+    "order": 40
+  },
+  "coderunner.showRunningMessage": {
+    "type": "boolean",
+    "default": true,
+    "title": "Show [Running] Message",
+    "description": "Show the [Running] line in the Output panel before execution.",
+    "category": "Code Runner",
+    "subCategory": "Output Messages",
+    "order": 50
+  },
+  "coderunner.showCompileMessage": {
+    "type": "boolean",
+    "default": false,
+    "title": "Show [compile] Message",
+    "description": "Show the [compile] \u2026 progress line (C/C++). Off by default to keep output clean.",
+    "category": "Code Runner",
+    "subCategory": "Output Messages",
+    "order": 60
+  },
+  "coderunner.showDoneMessage": {
+    "type": "boolean",
+    "default": true,
+    "title": "Show [Done] Message",
+    "description": "Show the [Done] exit code and timing line after execution.",
+    "category": "Code Runner",
+    "subCategory": "Output Messages",
+    "order": 70
+  },
+  "coderunner.ignoreSelection": {
+    "type": "boolean",
+    "default": true,
+    "title": "Ignore Selection",
+    "description": "Always run the whole file instead of only the selected text.",
+    "category": "Code Runner",
+    "order": 80
+  },
+  "coderunner.preserveFocus": {
+    "type": "boolean",
+    "default": true,
+    "title": "Preserve Editor Focus",
+    "description": "Keep focus on the editor after starting a run (Output/Terminal still opens).",
+    "category": "Code Runner",
+    "order": 90
+  },
+  "coderunner.executorMap": {
+    "type": "object",
+    "default": {},
+    "title": "Executor Map",
+    "description": "Custom run commands per language (VS Code Code Runner compatible). Empty = built-in default (active file only).",
+    "markdownDescription": "Override the shell command for a language. Same placeholders as VS Code Code Runner.\n\n**Default behaviour** \u2014 only the **active file** is compiled (like VS Code).\n\n**Placeholders**\n- `$dir` \u2014 file directory\n- `$dirWithoutTrailingSlash` \u2014 directory without trailing `/`\n- `$fileName` \u2014 file name with extension\n- `$fileNameWithoutExt` \u2014 without extension\n- `$fullFileName` \u2014 absolute path\n- `$workspaceRoot` \u2014 workspace folder path\n\n**Single file (default style)**\n```json\n{\n  \"c\": \"cd $dir && clang $fileName -o a.out -fPIE -pie && run a.out\"\n}\n```\n\n**Modular / multi-file** (all `.c` in folder)\n```json\n{\n  \"c\": \"cd $dir && clang *.c -o a.out -fPIE -pie -I. && run a.out\",\n  \"cpp\": \"cd $dir && clang++ *.cpp -o a.out -fPIE -pie -I. && run a.out\"\n}\n```\n\n**Explicit files**\n```json\n{\n  \"c\": \"cd $dir && clang main.c utils.c -o main -fPIE -pie && run main\"\n}\n```",
+    "category": "Code Runner",
+    "subCategory": "Executor Map",
+    "order": 100
+  },
+  "coderunner.executorMapByFileExtension": {
+    "type": "object",
+    "default": {},
+    "title": "Executor Map By File Extension",
+    "description": "Custom commands keyed by extension (e.g. \".c\", \".py\"). Checked before language id.",
+    "category": "Code Runner",
+    "subCategory": "Executor Map",
+    "order": 110
+  },
+  "coderunner.defaultLanguage": {
+    "type": "string",
+    "default": "",
+    "title": "Default Language",
+    "description": "If set, always use this language config (e.g. \"python\") regardless of the editor language id.",
+    "category": "Code Runner",
+    "order": 120
+  },
+  "coderunner.cwd": {
+    "type": "string",
+    "default": "",
+    "title": "Working Directory",
+    "description": "Optional fixed working directory for runs. Empty = file's directory.",
+    "category": "Code Runner",
+    "order": 130
+  },
+  "coderunner.terminalName": {
+    "type": "string",
+    "default": "Code Runner",
+    "title": "Terminal Name",
+    "description": "Name of the integrated terminal used when Run In Terminal is enabled.",
+    "category": "Code Runner",
+    "order": 140
+  },
+  "coderunner.terminalPriority": {
+    "type": "object",
+    "default": {
+      "python": "proot",
+      "java": "native",
+      "javascript": "proot",
+      "c": "proot",
+      "cpp": "proot",
+      "go": "proot",
+      "rust": "proot",
+      "ruby": "proot",
+      "php": "proot"
+    },
+    "title": "Language Terminal Priority",
+    "description": "First-priority terminal backend per language.\n\nValues: `\"proot\"` (Linux / Alpine) or `\"native\"` (Android bionic).\n\n**Defaults**\n- `python` \u2192 proot only (policy)\n- `java` \u2192 native preferred (heavy JVM)\n- others \u2192 proot preferred, dual supported\n\nIf you run on the non-preferred terminal once, that choice is remembered in `coderunner.lastTerminal` so the switch dialog does not appear every time.",
+    "category": "Code Runner",
+    "subCategory": "Terminal",
+    "order": 50
+  },
+  "coderunner.lastTerminal": {
+    "type": "object",
+    "default": {},
+    "title": "Last Terminal Per Language",
+    "description": "Remembered backend used last for each language (`native` / `proot`). Cleared entries fall back to `terminalPriority`. Managed automatically when you choose Stay/Switch in the confirmation dialog.",
+    "category": "Code Runner",
+    "subCategory": "Terminal",
+    "order": 51
+  }
+}
