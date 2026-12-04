@@ -2,6 +2,9 @@
 
 All notable changes to the "Code Runner" extension will be documented in this file.
 
+## 1.0.10
+* ***Fix:***
+* Run in Terminal
 ## 1.0.7
 * **Java Support**
 * Unknown Fixes

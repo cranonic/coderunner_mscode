@@ -609,7 +609,8 @@ export function activate(context) {
             try {
                 if (terminal && typeof terminal.dispose === 'function') terminal.dispose();
             } catch (_) {}
-            terminal = window.createTerminal({ name: termName, execType: backend || (detectedPm === 'pkg' ? 'native' : 'proot') });
+            const resolvedBackend = await preferredBackend();
+            terminal = window.createTerminal({ name: termName, execType: resolvedBackend || (detectedPm === 'pkg' ? 'native' : 'proot') });
             // Give host time to attach PTY / xterm
             await sleep(150);
         }
