@@ -319,23 +319,28 @@ function buildLangConfig(pm) {
                 pkgName: 'Node.js',
             },
             // Default = active file only (same as VS Code Code Runner).
-            // For modular projects set executorMap, e.g. "c": "cd $dir && gcc *.c -o a.out && ./a.out"
+            // Alpine proot: Android external storage (/storage/emulated/0, /sdcard)
+            // is mounted noexec, so binaries must be compiled to and run from /tmp.
             c: {
                 checkCmd: 'gcc --version',
                 installCmd: 'apk update && apk add --no-cache build-base',
                 runCmd: (ctx) =>
-                    `cd "${ctx.dir}" && gcc "${ctx.fileName}" -o "/tmp/a.out" -I. && /tmp/a.out`,
+                    `cd "${ctx.dir}" && gcc "${ctx.fileName}" -o /tmp/a.out -I. && /tmp/a.out`,
+                terminalCmd: (ctx) =>
+                    `cd "${ctx.dir}" && gcc "${ctx.fileName}" -o /tmp/a.out -I. && /tmp/a.out`,
                 displayCmd: (ctx) =>
-                    `cd "${ctx.dir}" && gcc ${ctx.fileName} -o a.out -I. && ./a.out`,
+                    `cd "${ctx.dir}" && gcc "${ctx.fileName}" -o /tmp/a.out -I. && /tmp/a.out`,
                 pkgName: 'C Compiler (gcc)',
             },
             cpp: {
                 checkCmd: 'g++ --version',
                 installCmd: 'apk update && apk add --no-cache build-base',
                 runCmd: (ctx) =>
-                    `cd "${ctx.dir}" && g++ "${ctx.fileName}" -o "/tmp/a.out" -I. && /tmp/a.out`,
+                    `cd "${ctx.dir}" && g++ "${ctx.fileName}" -o /tmp/a.out -I. && /tmp/a.out`,
+                terminalCmd: (ctx) =>
+                    `cd "${ctx.dir}" && g++ "${ctx.fileName}" -o /tmp/a.out -I. && /tmp/a.out`,
                 displayCmd: (ctx) =>
-                    `cd "${ctx.dir}" && g++ ${ctx.fileName} -o a.out -I. && ./a.out`,
+                    `cd "${ctx.dir}" && g++ "${ctx.fileName}" -o /tmp/a.out -I. && /tmp/a.out`,
                 pkgName: 'C++ Compiler (g++)',
             },
             java: {
@@ -344,8 +349,10 @@ function buildLangConfig(pm) {
                     'command -v javac >/dev/null 2>&1 && command -v java >/dev/null 2>&1 && javac -version 2>&1',
                 installCmd: javaInstallCmdApk(),
                 runCmd: javaRunCmd,
+                terminalCmd: (ctx) =>
+                    `cd "${ctx.dir}" && javac "${ctx.fileName}" && java -cp . "${ctx.fileNameNoExt}"`,
                 displayCmd: (ctx) =>
-                    `cd "${ctx.dir}" && javac ${ctx.fileName} && java ${ctx.fileNameNoExt}`,
+                    `cd "${ctx.dir}" && javac "${ctx.fileName}" && java -cp . "${ctx.fileNameNoExt}"`,
                 pkgName: 'Java (OpenJDK 17)',
             },
             go: {
@@ -357,7 +364,8 @@ function buildLangConfig(pm) {
             rust: {
                 checkCmd: 'rustc --version',
                 installCmd: 'apk update && apk add --no-cache rust cargo',
-                runCmd: (ctx) => `cd "${ctx.dir}" && rustc "${ctx.fileName}" -o "/tmp/rust_out" && /tmp/rust_out`,
+                runCmd: (ctx) => `cd "${ctx.dir}" && rustc "${ctx.fileName}" -o /tmp/rust_out && /tmp/rust_out`,
+                terminalCmd: (ctx) => `cd "${ctx.dir}" && rustc "${ctx.fileName}" -o /tmp/rust_out && /tmp/rust_out`,
                 pkgName: 'Rust',
             },
             ruby: {
@@ -418,8 +426,10 @@ function buildLangConfig(pm) {
                 `/system/bin/cp "\$OUT" "\$CP" && ` +
                 `(/system/bin/chmod 755 "\$CP" 2>/dev/null || true) && ` +
                 `"\$LK" "\$CP"; ST=\$?; /system/bin/rm -f "\$CP"; exit \$ST`,
+            terminalCmd: (ctx) =>
+                `cd "${ctx.dir}" && clang "${ctx.fileName}" -o a.out -fPIE -pie -I. && run a.out`,
             displayCmd: (ctx) =>
-                `cd "${ctx.dir}" && clang ${ctx.fileName} -o a.out -fPIE -pie -I. && run a.out`,
+                `cd "${ctx.dir}" && clang "${ctx.fileName}" -o a.out -fPIE -pie -I. && run a.out`,
             pkgName: 'C Compiler (clang)',
         },
         cpp: {
@@ -442,8 +452,10 @@ function buildLangConfig(pm) {
                 `/system/bin/cp "\$OUT" "\$CP" && ` +
                 `(/system/bin/chmod 755 "\$CP" 2>/dev/null || true) && ` +
                 `"\$LK" "\$CP"; ST=\$?; /system/bin/rm -f "\$CP"; exit \$ST`,
+            terminalCmd: (ctx) =>
+                `cd "${ctx.dir}" && clang++ "${ctx.fileName}" -o a.out -fPIE -pie -I. && run a.out`,
             displayCmd: (ctx) =>
-                `cd "${ctx.dir}" && clang++ ${ctx.fileName} -o a.out -fPIE -pie -I. && run a.out`,
+                `cd "${ctx.dir}" && clang++ "${ctx.fileName}" -o a.out -fPIE -pie -I. && run a.out`,
             pkgName: 'C++ Compiler (clang++)',
         },
         java: {
@@ -451,8 +463,10 @@ function buildLangConfig(pm) {
             checkCmd: javaCheckCmd(),
             installCmd: javaInstallCmdPkg(),
             runCmd: javaRunCmd,
+            terminalCmd: (ctx) =>
+                `cd "${ctx.dir}" && javac "${ctx.fileName}" && java -cp . "${ctx.fileNameNoExt}"`,
             displayCmd: (ctx) =>
-                `cd "${ctx.dir}" && javac ${ctx.fileName} && java ${ctx.fileNameNoExt}`,
+                `cd "${ctx.dir}" && javac "${ctx.fileName}" && java -cp . "${ctx.fileNameNoExt}"`,
             pkgName: 'Java (OpenJDK)',
         },
         go: {
@@ -465,6 +479,7 @@ function buildLangConfig(pm) {
             checkCmd: 'rustc --version',
             installCmd: 'pkg install rust',
             runCmd: (ctx) => `cd "${ctx.dir}" && rustc "${ctx.fileName}" -o "$TMPDIR/rust_out" && "$TMPDIR/rust_out"`,
+            terminalCmd: (ctx) => `cd "${ctx.dir}" && rustc "${ctx.fileName}" -o "\${TMPDIR:-\$PREFIX/tmp}/rust_out" && run "\${TMPDIR:-\$PREFIX/tmp}/rust_out"`,
             pkgName: 'Rust',
         },
         ruby: {
@@ -594,10 +609,14 @@ export function activate(context) {
      * Run-in-terminal with reuse. Host must implement sendText reliably;
      * we force show, add newline, and optionally recreate the session.
      */
-    async function runInIntegratedTerminal(cmd, settings) {
+    async function runInIntegratedTerminal(cmd, settings, backend) {
         const termName = settings.get('terminalName', 'Code Runner') || 'Code Runner';
         const reuse = settings.get('terminalReuse', true);
         const clearPrev = settings.get('clearPreviousOutput', true);
+        const targetBackend =
+            backend === 'native' || backend === 'proot'
+                ? backend
+                : (await preferredBackend()) || (detectedPm === 'pkg' ? 'native' : 'proot');
 
         let terminal = null;
         try {
@@ -605,12 +624,17 @@ export function activate(context) {
             terminal = list.find((t) => t && (t.name === termName || t.title === termName));
         } catch (_) {}
 
-        if (!reuse || !terminal) {
+        const backendMismatch =
+            terminal &&
+            terminal.execType &&
+            targetBackend &&
+            terminal.execType !== targetBackend;
+
+        if (!reuse || !terminal || backendMismatch) {
             try {
                 if (terminal && typeof terminal.dispose === 'function') terminal.dispose();
             } catch (_) {}
-            const resolvedBackend = await preferredBackend();
-            terminal = window.createTerminal({ name: termName, execType: resolvedBackend || (detectedPm === 'pkg' ? 'native' : 'proot') });
+            terminal = window.createTerminal({ name: termName, execType: targetBackend });
             // Give host time to attach PTY / xterm
             await sleep(150);
         }
@@ -645,7 +669,7 @@ export function activate(context) {
             console.error('[Code Runner] sendText failed', e);
             // Last resort: new terminal
             try {
-                const t2 = window.createTerminal({ name: termName });
+                const t2 = window.createTerminal({ name: termName, execType: targetBackend });
                 await sleep(150);
                 t2.show(true);
                 t2.sendText(payload.endsWith('\n') ? payload : payload + '\n');
@@ -842,16 +866,21 @@ export function activate(context) {
         let cmd = resolved.cmd;
         let shown = resolved.shown;
 
-        // Interactive terminal: shell has clang/run wrappers — short cmd is OK
-        // Output panel / tasks.execute: MUST use full runCmd (proot + linker);
-        // displayCmd is label-only (shown). Never execute displayCmd in output mode.
+        // Interactive terminal: use backend-safe terminalCmd (e.g. /tmp/a.out on Alpine
+        // proot so /storage/emulated/0 noexec never fails, clang+run on native).
+        // Output panel / tasks.execute: MUST use full runCmd; displayCmd is label-only.
         if (runInTerminal) {
-            if (!resolved.isCustom && typeof config.displayCmd === 'function') {
-                // Terminal session has InitScript wrappers (clang, run)
-                cmd = config.displayCmd(ctx);
-                shown = cmd;
+            if (!resolved.isCustom) {
+                if (typeof config.terminalCmd === 'function') {
+                    cmd = config.terminalCmd(ctx);
+                    shown = cmd;
+                } else if (typeof config.displayCmd === 'function') {
+                    cmd = config.displayCmd(ctx);
+                    shown = cmd;
+                }
             }
-            await runInIntegratedTerminal(cmd, settings);
+            setRememberedBackend(langId, backend);
+            await runInIntegratedTerminal(cmd, settings, backend);
             return;
         }
 
