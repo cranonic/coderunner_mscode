@@ -1,37 +1,52 @@
 # Code Runner
 
-Run C, C++, Python, JavaScript, Java, Go, Rust, Ruby, and PHP code instantly. This extension provides a seamless way to execute scripts and programs either through an output panel for quick results or an integrated terminal for interactive input.
+Run C, C++, Python, JavaScript, TypeScript, Java, Kotlin, Dart, Go, Rust, Ruby, PHP, Shell/Bash, C#, Lua, Perl, R, Swift, Zig, Elixir, Haskell, Scala, Groovy, Julia, SQL, PowerShell, Nim, Clojure, OCaml, Erlang, F#, and Objective-C code instantly.
 
 ## Features
 
 * **Instant Execution**: Run the active file with a single click or command.
-* **Smart Auto-Setup**: Automatically detects if a compiler/runtime is missing and installs it via Alpine Linux (e.g., installs `openjdk17` for Java, `build-base` for C/C++) with a neat progress UI.
-* **Multi-Language Support**: Supports Python, JavaScript, C, C++, Java, Go, Rust, Ruby, and PHP.
-* **Run in Terminal**: Toggle between the read-only Output Panel or the Integrated Terminal to allow for user input (stdin).
-* **Process Management**: Ability to kill a running process directly from the UI.
-* **Output Control**: Option to clear previous output before each run and automatically save files.
+* **Smart Auto-Setup**: Automatically detects if a compiler or runtime is missing and installs it via Alpine Linux (`apk`) or native Termux (`pkg`) with a live progress UI.
+* **28+ Languages Supported**: Supports scripting, systems, JVM, functional, and data languages out of the box.
+* **Run in Terminal**: Toggle between the read-only Output Panel or the Integrated Terminal for interactive `stdin` programs.
+* **Custom Executor Map**: Override run commands per language or per file extension using `$dir`, `$fileName`, `$fileNameWithoutExt`, `$fullFileName`, and `$workspaceRoot`.
+* **Process Management**: Kill a running process directly from the Output panel.
 
 ## Usage
 
 1. Open a code file in a supported language.
 2. Click the **Play** icon in the editor title bar.
-3. If the language compiler is not installed, Code Runner will automatically install it for you!
-4. Alternatively, open the Command Palette and run the command: **Run Code**.
-
-## Extension Settings
-
-This extension contributes the following settings:
-* `coderunner.clearPreviousOutput`: Whether to clear previous output before each run (Default: `true`).
-* `coderunner.saveFileBeforeRun`: Automatically save the active file before running (Default: `true`).
-* `coderunner.runInTerminal`: Whether to run code in the Integrated Terminal instead of the Output panel. Enable this if your code requires user input (Default: `false`).
+3. If the language compiler or interpreter is not installed yet, Code Runner automatically installs it for you.
+4. Alternatively, open the Command Palette and run **Run Code**.
 
 ## Supported Languages & Environments
 
-* **Python**: `python3`
+* **Python**: `python3` / `python`
 * **JavaScript**: `node`
-* **C / C++**: `gcc` / `g++`
+* **TypeScript**: `tsx` / `ts-node` / `node --experimental-strip-types`
+* **C / C++**: `gcc` / `g++` (Alpine) or `clang` / `clang++` (Native)
 * **Java**: `javac` and `java`
+* **Kotlin**: `kotlinc` and `java`
+* **Dart**: `dart run`
 * **Go**: `go run`
 * **Rust**: `rustc`
 * **Ruby**: `ruby`
 * **PHP**: `php`
+* **Shell / Bash**: `bash` / `sh`
+* **C# / F#**: `mcs` + `mono` / `dotnet`
+* **Lua**: `lua` / `lua5.4`
+* **Perl**: `perl`
+* **R**: `Rscript`
+* **Swift**: `swift`
+* **Zig**: `zig run`
+* **Elixir**: `elixir`
+* **Haskell**: `runhaskell`
+* **Scala**: `scala`
+* **Groovy**: `groovy`
+* **Julia**: `julia`
+* **SQL**: `sqlite3`
+* **PowerShell**: `pwsh`
+* **Nim**: `nim c -r`
+* **Clojure**: `bb` / `clojure`
+* **OCaml**: `ocaml`
+* **Erlang**: `escript`
+* **Objective-C**: `gcc` / `clang`

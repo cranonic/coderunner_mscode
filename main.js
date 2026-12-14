@@ -11,98 +11,130 @@ const readyLangs = new Set();
 
 /**
  * Per-language terminal policy (Code Runner defaults).
- * - backends: which terminals the lang supports
- * - preferred: first priority when nothing remembered
- *
- * Exceptions (product rules):
- *   python → proot only
- *   java   → dual, preferred native (heavy)
- *   default → dual, preferred proot
+ * - All languages support running on whichever terminal the user currently selected (`proot` or `native`).
+ * - Only `kotlin`, `rust`, and `dart` show a soft pre-run preference popup when the current terminal
+ *   differs from their preferred backend (user can always ignore and continue on the current terminal).
+ * - All other languages (including `python`, `java`, `c`, `cpp`, `js`, `ts`, etc.) NEVER show a pre-run
+ *   popup — they run directly on the selected terminal, and only offer "Try on <other>" if an error occurs.
+ * - Choosing an alternate terminal NEVER mutates global `terminal.defaultExecMode`.
  */
-const LANG_TERMINAL_POLICY = {
-    python:     { backends: ['proot'], preferred: 'proot' },
-    py:         { backends: ['proot'], preferred: 'proot' },
-    java:       { backends: ['native', 'proot'], preferred: 'native' },
-    javascript: { backends: ['proot', 'native'], preferred: 'proot' },
-    js:         { backends: ['proot', 'native'], preferred: 'proot' },
-    c:          { backends: ['proot', 'native'], preferred: 'proot' },
-    cpp:        { backends: ['proot', 'native'], preferred: 'proot' },
-    go:         { backends: ['proot', 'native'], preferred: 'proot' },
-    rust:       { backends: ['proot', 'native'], preferred: 'proot' },
-    ruby:       { backends: ['proot', 'native'], preferred: 'proot' },
-    php:        { backends: ['proot', 'native'], preferred: 'proot' },
+export const LANG_TERMINAL_POLICY = {
+    python:       { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    py:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    kotlin:       { backends: ['native', 'proot'], preferred: 'native',  preRunOffer: true  },
+    kt:           { backends: ['native', 'proot'], preferred: 'native',  preRunOffer: true  },
+    rust:         { backends: ['proot', 'native'], preferred: 'proot',   preRunOffer: true  },
+    rs:           { backends: ['proot', 'native'], preferred: 'proot',   preRunOffer: true  },
+    dart:         { backends: ['native', 'proot'], preferred: 'native',  preRunOffer: true  },
+    java:         { backends: ['native', 'proot'], preferred: undefined, preRunOffer: false },
+    scala:        { backends: ['native', 'proot'], preferred: undefined, preRunOffer: false },
+    groovy:       { backends: ['native', 'proot'], preferred: undefined, preRunOffer: false },
+    clojure:      { backends: ['native', 'proot'], preferred: undefined, preRunOffer: false },
+    clj:          { backends: ['native', 'proot'], preferred: undefined, preRunOffer: false },
+    javascript:   { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    js:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    typescript:   { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    ts:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    c:            { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    cpp:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    'objective-c':{ backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    objc:         { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    go:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    ruby:         { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    rb:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    php:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    shellscript:  { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    bash:         { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    sh:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    zsh:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    csharp:       { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    cs:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    fsharp:       { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    fs:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    lua:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    perl:         { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    pl:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    r:            { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    swift:        { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    zig:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    elixir:       { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    ex:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    haskell:      { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    hs:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    julia:        { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    jl:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    sql:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    powershell:   { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    ps1:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    nim:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    ocaml:        { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    ml:           { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    erlang:       { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
+    erl:          { backends: ['proot', 'native'], preferred: undefined, preRunOffer: false },
 };
 
-function langPolicy(langId) {
+export function langPolicy(langId) {
     const p = LANG_TERMINAL_POLICY[langId] || {
         backends: ['proot', 'native'],
-        preferred: 'proot',
+        preferred: undefined,
+        preRunOffer: false,
     };
-    try {
-        const cfg = workspace.getConfiguration('coderunner');
-        // coderunner.terminalPriority.java = 'native' | 'proot'
-        const userP = cfg.get?.(`terminalPriority.${langId}`)
-            || cfg.get?.('terminalPriority')?.[langId];
-        if (userP === 'native' || userP === 'proot') {
-            if (p.backends.includes(userP)) {
-                return { backends: p.backends, preferred: userP };
-            }
-        }
-    } catch (_) {}
     return p;
 }
 
-function getRememberedBackend(langId) {
-    try {
-        const cfg = workspace.getConfiguration('coderunner');
-        const v = cfg.get?.(`lastTerminal.${langId}`);
-        if (v === 'native' || v === 'proot') return v;
-    } catch (_) {}
-    return null;
-}
-
-function setRememberedBackend(langId, backend) {
-    try {
-        const cfg = workspace.getConfiguration('coderunner');
-        if (typeof cfg.update === 'function') {
-            cfg.update(`lastTerminal.${langId}`, backend, true);
-        }
-    } catch (_) {}
+function getFileExtensionFromName(fileName, langId) {
+    if (fileName && fileName.includes('.')) {
+        return '.' + fileName.split('.').pop().toLowerCase();
+    }
+    return langId ? `.${langId}` : '';
 }
 
 /**
- * Resolve which terminal backend to use for this language run.
- * Uses terminalSwitch.resolveBackend when available; otherwise heuristics.
+ * Resolve which terminal backend to use for this language run WITHOUT mutating global terminal settings.
+ * - Active session override for `fileExt` wins silently.
+ * - Only Kotlin, Rust, and Dart offer a pre-run preference popup (user can ignore and run on current).
+ * - All other languages run directly on the currently selected terminal.
  */
-async function resolveBackendForLang(langId) {
+async function resolveBackendForLang(langId, fileExt) {
     const policy = langPolicy(langId);
-    const remembered = getRememberedBackend(langId);
 
     if (terminalSwitch && typeof terminalSwitch.resolveBackend === 'function') {
+        const isKotlin = langId === 'kotlin' || langId === 'kt';
+        const isRust = langId === 'rust' || langId === 'rs';
+        const isDart = langId === 'dart';
+
+        let softMessage;
+        if (isKotlin) {
+            softMessage =
+                'Kotlin runs faster and more reliably on Android (Native).\n\n' +
+                'Use Android (Native) for this file, or ignore and continue on Linux (Alpine)?\n' +
+                'Your default terminal setting will NOT be changed.';
+        } else if (isRust) {
+            softMessage =
+                'Rust compiles more reliably on Linux (Alpine).\n\n' +
+                'Use Linux (Alpine) for this file, or continue on your current terminal?\n' +
+                'Your default terminal setting will NOT be changed.';
+        } else if (isDart) {
+            softMessage =
+                'Dart SDK works best on Android (Native).\n\n' +
+                'Use Android (Native) for this file, or continue on your current terminal?\n' +
+                'Your default terminal setting will NOT be changed.';
+        }
+
         const r = await terminalSwitch.resolveBackend({
             backends: policy.backends,
             preferred: policy.preferred,
-            remembered,
+            preRunOffer: policy.preRunOffer,
+            fileExtension: fileExt,
             confirm: true,
             title: 'Code Runner',
-            softMessage:
-                langId === 'java'
-                    ? 'Java can run on both terminals (heavy JVM — native preferred).\n\n' +
-                      'Switch to the preferred terminal, or stay on the current one?'
-                    : undefined,
-            hardMessage:
-                policy.backends.length === 1
-                    ? `This language only runs on ${
-                        policy.backends[0] === 'proot' ? 'Linux (Alpine)' : 'Android (native)'
-                      }. Switch to continue?`
-                    : undefined,
+            softMessage,
         });
         if (r?.cancelled) return null;
-        return r.backend || policy.preferred;
+        return r.backend || (await preferredBackend());
     }
 
-    // Fallback without terminalSwitch API
-    return policy.preferred;
+    return await preferredBackend();
 }
 
 /** Map backend → package manager used for install/check commands. */
@@ -380,6 +412,188 @@ function buildLangConfig(pm) {
                 runCmd: (ctx) => `php "${ctx.filePath}"`,
                 pkgName: 'PHP',
             },
+            typescript: {
+                checkCmd: 'command -v tsx >/dev/null 2>&1 || command -v ts-node >/dev/null 2>&1 || (node --version >/dev/null 2>&1 && node -e "process.exit(Number(process.versions.node.split(\'.\')[0]) >= 22 ? 0 : 1)")',
+                installCmd: 'apk update && apk add --no-cache nodejs npm && npm install -g tsx',
+                runCmd: (ctx) =>
+                    `if command -v tsx >/dev/null 2>&1; then tsx "${ctx.filePath}"; ` +
+                    `elif command -v ts-node >/dev/null 2>&1; then ts-node "${ctx.filePath}"; ` +
+                    `else node --experimental-strip-types "${ctx.filePath}"; fi`,
+                displayCmd: (ctx) => `tsx "${ctx.fileName}"`,
+                pkgName: 'TypeScript (tsx / Node.js)',
+            },
+            shellscript: {
+                checkCmd: 'command -v bash >/dev/null 2>&1 || command -v sh >/dev/null 2>&1',
+                installCmd: 'apk update && apk add --no-cache bash',
+                runCmd: (ctx) => `if command -v bash >/dev/null 2>&1; then bash "${ctx.filePath}"; else sh "${ctx.filePath}"; fi`,
+                displayCmd: (ctx) => `bash "${ctx.fileName}"`,
+                pkgName: 'Bash / Shell',
+            },
+            dart: {
+                checkCmd: 'dart --version',
+                installCmd: 'apk update && (apk add --no-cache dart-sdk || apk add --no-cache dart)',
+                runCmd: (ctx) => `dart run "${ctx.filePath}"`,
+                pkgName: 'Dart SDK',
+            },
+            kotlin: {
+                checkCmd: 'kotlinc -version',
+                installCmd: 'apk update && apk add --no-cache openjdk17-jdk kotlin',
+                runCmd: (ctx) => {
+                    if (ctx.fileName.endsWith('.kts')) {
+                        return `cd "${ctx.dir}" && kotlinc -J-Dkotlin.colors.enabled=false -J-Djansi.mode=strip -script "${ctx.fileName}"`;
+                    }
+                    return (
+                        `cd "${ctx.dir}" && ( _kd="/tmp/mscode_kt_$$"; rm -rf "$_kd" && mkdir -p "$_kd" && ` +
+                        `kotlinc -J-XX:+TieredCompilation -J-XX:TieredStopAtLevel=1 -J-Dkotlin.colors.enabled=false -J-Djansi.mode=strip "${ctx.fileName}" -d "$_kd" || { _st=$?; rm -rf "$_kd"; exit $_st; }; ` +
+                        `_kc=$(find "$_kd" -name '*Kt.class' ! -name '*$*' 2>/dev/null | head -1); ` +
+                        `[ -n "$_kc" ] || _kc=$(find "$_kd" -name '*.class' ! -name '*$*' 2>/dev/null | head -1); ` +
+                        `_kc=$(printf '%s' "\${_kc#$_kd/}" | sed 's/\\.class$//; s/\\//./g'); ` +
+                        `_klib=""; for _d in "\${KOTLIN_HOME:-}/lib" /usr/share/kotlin/lib /usr/lib/kotlin/lib; do [ -f "$_d/kotlin-stdlib.jar" ] && _klib="$_d" && break; done; ` +
+                        `if [ -n "$_klib" ]; then java -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -cp "$_kd:$_klib/kotlin-stdlib.jar:$_klib/kotlin-reflect.jar" "$_kc"; else kotlin -cp "$_kd" "$_kc"; fi; ` +
+                        `_st=$?; rm -rf "$_kd"; exit $_st )`
+                    );
+                },
+                terminalCmd: (ctx) => {
+                    if (ctx.fileName.endsWith('.kts')) {
+                        return `cd "${ctx.dir}" && kotlinc -script "${ctx.fileName}"`;
+                    }
+                    return (
+                        `cd "${ctx.dir}" && ( _kd="/tmp/mscode_kt_$$"; rm -rf "$_kd" && mkdir -p "$_kd" && ` +
+                        `kotlinc -J-XX:+TieredCompilation -J-XX:TieredStopAtLevel=1 -J-Dkotlin.colors.enabled=false -J-Djansi.mode=strip "${ctx.fileName}" -d "$_kd" || { _st=$?; rm -rf "$_kd"; exit $_st; }; ` +
+                        `_kc=$(find "$_kd" -name '*Kt.class' ! -name '*$*' 2>/dev/null | head -1); ` +
+                        `[ -n "$_kc" ] || _kc=$(find "$_kd" -name '*.class' ! -name '*$*' 2>/dev/null | head -1); ` +
+                        `_kc=$(printf '%s' "\${_kc#$_kd/}" | sed 's/\\.class$//; s/\\//./g'); ` +
+                        `_klib=""; for _d in "\${KOTLIN_HOME:-}/lib" /usr/share/kotlin/lib /usr/lib/kotlin/lib; do [ -f "$_d/kotlin-stdlib.jar" ] && _klib="$_d" && break; done; ` +
+                        `if [ -n "$_klib" ]; then java -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -cp "$_kd:$_klib/kotlin-stdlib.jar:$_klib/kotlin-reflect.jar" "$_kc"; else kotlin -cp "$_kd" "$_kc"; fi; ` +
+                        `_st=$?; rm -rf "$_kd"; exit $_st )`
+                    );
+                },
+                displayCmd: (ctx) =>
+                    ctx.fileName.endsWith('.kts')
+                        ? `cd "${ctx.dir}" && kotlinc -script "${ctx.fileName}"`
+                        : `cd "${ctx.dir}" && kotlinc "${ctx.fileName}" && java -cp ... "${ctx.fileNameNoExt}Kt"`,
+                pkgName: 'Kotlin (kotlinc)',
+            },
+            csharp: {
+                checkCmd: 'command -v dotnet >/dev/null 2>&1 || (command -v mcs >/dev/null 2>&1 && command -v mono >/dev/null 2>&1)',
+                installCmd: 'apk update && (apk add --no-cache dotnet8-sdk || apk add --no-cache mono)',
+                runCmd: (ctx) =>
+                    `cd "${ctx.dir}" && if command -v mcs >/dev/null 2>&1; then mcs -out:/tmp/cs_out.exe "${ctx.fileName}" && mono /tmp/cs_out.exe; ` +
+                    `else dotnet run "${ctx.fileName}"; fi`,
+                displayCmd: (ctx) => `mcs "${ctx.fileName}" && mono /tmp/cs_out.exe`,
+                pkgName: 'C# (.NET / Mono)',
+            },
+            fsharp: {
+                checkCmd: 'dotnet --version',
+                installCmd: 'apk update && apk add --no-cache dotnet8-sdk',
+                runCmd: (ctx) => `dotnet fsi "${ctx.filePath}"`,
+                pkgName: 'F# (.NET FSI)',
+            },
+            lua: {
+                checkCmd: 'lua -v || lua5.4 -v',
+                installCmd: 'apk update && apk add --no-cache lua5.4',
+                runCmd: (ctx) => `if command -v lua >/dev/null 2>&1; then lua "${ctx.filePath}"; else lua5.4 "${ctx.filePath}"; fi`,
+                displayCmd: (ctx) => `lua "${ctx.fileName}"`,
+                pkgName: 'Lua',
+            },
+            perl: {
+                checkCmd: 'perl --version',
+                installCmd: 'apk update && apk add --no-cache perl',
+                runCmd: (ctx) => `perl "${ctx.filePath}"`,
+                pkgName: 'Perl',
+            },
+            r: {
+                checkCmd: 'Rscript --version',
+                installCmd: 'apk update && apk add --no-cache R',
+                runCmd: (ctx) => `Rscript "${ctx.filePath}"`,
+                pkgName: 'R (Rscript)',
+            },
+            swift: {
+                checkCmd: 'swift --version',
+                installCmd: 'apk update && apk add --no-cache swift',
+                runCmd: (ctx) => `swift "${ctx.filePath}"`,
+                pkgName: 'Swift',
+            },
+            zig: {
+                checkCmd: 'zig version',
+                installCmd: 'apk update && apk add --no-cache zig',
+                runCmd: (ctx) => `cd "${ctx.dir}" && zig run "${ctx.fileName}"`,
+                pkgName: 'Zig',
+            },
+            elixir: {
+                checkCmd: 'elixir --version',
+                installCmd: 'apk update && apk add --no-cache elixir',
+                runCmd: (ctx) => `elixir "${ctx.filePath}"`,
+                pkgName: 'Elixir',
+            },
+            haskell: {
+                checkCmd: 'runhaskell --version || ghc --version',
+                installCmd: 'apk update && apk add --no-cache ghc',
+                runCmd: (ctx) => `cd "${ctx.dir}" && runhaskell "${ctx.fileName}"`,
+                pkgName: 'Haskell (GHC)',
+            },
+            scala: {
+                checkCmd: 'scala -version',
+                installCmd: 'apk update && apk add --no-cache openjdk17-jdk scala',
+                runCmd: (ctx) => `cd "${ctx.dir}" && scala "${ctx.fileName}"`,
+                pkgName: 'Scala',
+            },
+            groovy: {
+                checkCmd: 'groovy --version',
+                installCmd: 'apk update && apk add --no-cache openjdk17-jdk groovy',
+                runCmd: (ctx) => `groovy "${ctx.filePath}"`,
+                pkgName: 'Groovy',
+            },
+            julia: {
+                checkCmd: 'julia --version',
+                installCmd: 'apk update && apk add --no-cache julia',
+                runCmd: (ctx) => `julia "${ctx.filePath}"`,
+                pkgName: 'Julia',
+            },
+            sql: {
+                checkCmd: 'sqlite3 --version',
+                installCmd: 'apk update && apk add --no-cache sqlite',
+                runCmd: (ctx) => `sqlite3 -header -column :memory: < "${ctx.filePath}"`,
+                displayCmd: (ctx) => `sqlite3 :memory: < "${ctx.fileName}"`,
+                pkgName: 'SQLite3',
+            },
+            powershell: {
+                checkCmd: 'pwsh --version',
+                installCmd: 'apk update && apk add --no-cache powershell',
+                runCmd: (ctx) => `pwsh -NoLogo -File "${ctx.filePath}"`,
+                pkgName: 'PowerShell (pwsh)',
+            },
+            nim: {
+                checkCmd: 'nim --version',
+                installCmd: 'apk update && apk add --no-cache nim',
+                runCmd: (ctx) => `cd "${ctx.dir}" && nim c -r --hints:off -o:/tmp/nim_out "${ctx.fileName}"`,
+                pkgName: 'Nim',
+            },
+            clojure: {
+                checkCmd: 'command -v clojure >/dev/null 2>&1 || command -v bb >/dev/null 2>&1',
+                installCmd: 'apk update && apk add --no-cache openjdk17-jdk clojure',
+                runCmd: (ctx) =>
+                    `if command -v bb >/dev/null 2>&1; then bb "${ctx.filePath}"; else clojure -M "${ctx.filePath}"; fi`,
+                pkgName: 'Clojure',
+            },
+            ocaml: {
+                checkCmd: 'ocaml -version',
+                installCmd: 'apk update && apk add --no-cache ocaml',
+                runCmd: (ctx) => `ocaml "${ctx.filePath}"`,
+                pkgName: 'OCaml',
+            },
+            erlang: {
+                checkCmd: 'escript -version || erl -version',
+                installCmd: 'apk update && apk add --no-cache erlang',
+                runCmd: (ctx) => `escript "${ctx.filePath}"`,
+                pkgName: 'Erlang',
+            },
+            'objective-c': {
+                checkCmd: 'gcc --version',
+                installCmd: 'apk update && apk add --no-cache gcc gcc-objc gnustep-base-dev',
+                runCmd: (ctx) => `cd "${ctx.dir}" && gcc "${ctx.fileName}" -lobjc -o /tmp/objc_out && /tmp/objc_out`,
+                pkgName: 'Objective-C (gcc)',
+            },
         };
     }
 
@@ -478,7 +692,8 @@ function buildLangConfig(pm) {
         rust: {
             checkCmd: 'rustc --version',
             installCmd: 'pkg install rust',
-            runCmd: (ctx) => `cd "${ctx.dir}" && rustc "${ctx.fileName}" -o "$TMPDIR/rust_out" && "$TMPDIR/rust_out"`,
+            runCmd: (ctx) =>
+                `cd "${ctx.dir}" && OUT="\${TMPDIR:-\$PREFIX/tmp}/rust_out" && rustc "${ctx.fileName}" -o "\$OUT" && (chmod 755 "\$OUT" 2>/dev/null || true) && LK="\${MSCODE_LINKER:-/system/bin/linker64}" && if [ -x "\$LK" ]; then "\$LK" "\$OUT"; else "\$OUT"; fi`,
             terminalCmd: (ctx) => `cd "${ctx.dir}" && rustc "${ctx.fileName}" -o "\${TMPDIR:-\$PREFIX/tmp}/rust_out" && run "\${TMPDIR:-\$PREFIX/tmp}/rust_out"`,
             pkgName: 'Rust',
         },
@@ -493,6 +708,172 @@ function buildLangConfig(pm) {
             installCmd: 'pkg install php',
             runCmd: (ctx) => `php "${ctx.filePath}"`,
             pkgName: 'PHP',
+        },
+        typescript: {
+            checkCmd: 'command -v tsx >/dev/null 2>&1 || command -v ts-node >/dev/null 2>&1 || (node --version >/dev/null 2>&1 && node -e "process.exit(Number(process.versions.node.split(\'.\')[0]) >= 22 ? 0 : 1)")',
+            installCmd: 'pkg install nodejs && npm install -g tsx',
+            runCmd: (ctx) =>
+                `if command -v tsx >/dev/null 2>&1; then tsx "${ctx.filePath}"; ` +
+                `elif command -v ts-node >/dev/null 2>&1; then ts-node "${ctx.filePath}"; ` +
+                `else node --experimental-strip-types "${ctx.filePath}"; fi`,
+            displayCmd: (ctx) => `tsx "${ctx.fileName}"`,
+            pkgName: 'TypeScript (tsx / Node.js)',
+        },
+        shellscript: {
+            checkCmd: 'command -v bash >/dev/null 2>&1 || command -v sh >/dev/null 2>&1',
+            installCmd: 'pkg install bash',
+            runCmd: (ctx) => `if command -v bash >/dev/null 2>&1; then bash "${ctx.filePath}"; else sh "${ctx.filePath}"; fi`,
+            displayCmd: (ctx) => `bash "${ctx.fileName}"`,
+            pkgName: 'Bash / Shell',
+        },
+        dart: {
+            checkCmd: 'dart --version',
+            installCmd: 'pkg install dart',
+            runCmd: (ctx) => `dart run "${ctx.filePath}"`,
+            pkgName: 'Dart SDK',
+        },
+        kotlin: {
+            checkCmd: 'kotlinc -version',
+            installCmd: 'pkg install kotlin',
+            runCmd: (ctx) => {
+                if (ctx.fileName.endsWith('.kts')) {
+                    return `cd "${ctx.dir}" && kotlinc -script "${ctx.fileName}"`;
+                }
+                return (
+                    `cd "${ctx.dir}" && ( _kd="\${TMPDIR:-\$PREFIX/tmp}/mscode_kt_$$"; rm -rf "$_kd" && mkdir -p "$_kd" && ` +
+                    `kotlinc "${ctx.fileName}" -d "$_kd" || { _st=$?; rm -rf "$_kd"; exit $_st; }; ` +
+                    `_kc=$(find "$_kd" -name '*Kt.class' ! -name '*$*' 2>/dev/null | head -1); ` +
+                    `[ -n "$_kc" ] || _kc=$(find "$_kd" -name '*.class' ! -name '*$*' 2>/dev/null | head -1); ` +
+                    `_kc=$(printf '%s' "\${_kc#$_kd/}" | sed 's/\\.class$//; s/\\//./g'); ` +
+                    `_klib=""; for _d in "\${KOTLIN_HOME:-}/lib" "$PREFIX/opt/kotlin/lib" "$PREFIX/share/kotlin/lib"; do [ -f "$_d/kotlin-stdlib.jar" ] && _klib="$_d" && break; done; ` +
+                    `if [ -n "$_klib" ]; then java -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -cp "$_kd:$_klib/kotlin-stdlib.jar:$_klib/kotlin-reflect.jar" "$_kc"; else kotlin -cp "$_kd" "$_kc"; fi; ` +
+                    `_st=$?; rm -rf "$_kd"; exit $_st )`
+                );
+            },
+            displayCmd: (ctx) =>
+                ctx.fileName.endsWith('.kts')
+                    ? `cd "${ctx.dir}" && kotlinc -script "${ctx.fileName}"`
+                    : `cd "${ctx.dir}" && kotlinc "${ctx.fileName}" && java -cp ... "${ctx.fileNameNoExt}Kt"`,
+            pkgName: 'Kotlin (kotlinc)',
+        },
+        csharp: {
+            checkCmd: 'command -v dotnet >/dev/null 2>&1 || (command -v mcs >/dev/null 2>&1 && command -v mono >/dev/null 2>&1)',
+            installCmd: 'pkg install mono',
+            runCmd: (ctx) =>
+                `cd "${ctx.dir}" && if command -v mcs >/dev/null 2>&1; then mcs -out:"\${TMPDIR:-\$PREFIX/tmp}/cs_out.exe" "${ctx.fileName}" && mono "\${TMPDIR:-\$PREFIX/tmp}/cs_out.exe"; ` +
+                `else dotnet run "${ctx.fileName}"; fi`,
+            pkgName: 'C# (Mono / .NET)',
+        },
+        fsharp: {
+            checkCmd: 'dotnet --version',
+            installCmd: 'pkg install dotnet',
+            runCmd: (ctx) => `dotnet fsi "${ctx.filePath}"`,
+            pkgName: 'F# (.NET FSI)',
+        },
+        lua: {
+            checkCmd: 'lua -v',
+            installCmd: 'pkg install lua54',
+            runCmd: (ctx) => `lua "${ctx.filePath}"`,
+            pkgName: 'Lua',
+        },
+        perl: {
+            checkCmd: 'perl --version',
+            installCmd: 'pkg install perl',
+            runCmd: (ctx) => `perl "${ctx.filePath}"`,
+            pkgName: 'Perl',
+        },
+        r: {
+            checkCmd: 'Rscript --version',
+            installCmd: 'pkg install r-base',
+            runCmd: (ctx) => `Rscript "${ctx.filePath}"`,
+            pkgName: 'R (Rscript)',
+        },
+        swift: {
+            checkCmd: 'swift --version',
+            installCmd: 'pkg install swift',
+            runCmd: (ctx) => `swift "${ctx.filePath}"`,
+            pkgName: 'Swift',
+        },
+        zig: {
+            checkCmd: 'zig version',
+            installCmd: 'pkg install zig',
+            runCmd: (ctx) => `cd "${ctx.dir}" && zig run "${ctx.fileName}"`,
+            pkgName: 'Zig',
+        },
+        elixir: {
+            checkCmd: 'elixir --version',
+            installCmd: 'pkg install elixir',
+            runCmd: (ctx) => `elixir "${ctx.filePath}"`,
+            pkgName: 'Elixir',
+        },
+        haskell: {
+            checkCmd: 'runhaskell --version || ghc --version',
+            installCmd: 'pkg install ghc',
+            runCmd: (ctx) => `cd "${ctx.dir}" && runhaskell "${ctx.fileName}"`,
+            pkgName: 'Haskell (GHC)',
+        },
+        scala: {
+            checkCmd: 'scala -version',
+            installCmd: 'pkg install scala',
+            runCmd: (ctx) => `cd "${ctx.dir}" && scala "${ctx.fileName}"`,
+            pkgName: 'Scala',
+        },
+        groovy: {
+            checkCmd: 'groovy --version',
+            installCmd: 'pkg install groovy',
+            runCmd: (ctx) => `groovy "${ctx.filePath}"`,
+            pkgName: 'Groovy',
+        },
+        julia: {
+            checkCmd: 'julia --version',
+            installCmd: 'pkg install julia',
+            runCmd: (ctx) => `julia "${ctx.filePath}"`,
+            pkgName: 'Julia',
+        },
+        sql: {
+            checkCmd: 'sqlite3 --version',
+            installCmd: 'pkg install sqlite',
+            runCmd: (ctx) => `sqlite3 -header -column :memory: < "${ctx.filePath}"`,
+            displayCmd: (ctx) => `sqlite3 :memory: < "${ctx.fileName}"`,
+            pkgName: 'SQLite3',
+        },
+        powershell: {
+            checkCmd: 'pwsh --version',
+            installCmd: 'pkg install powershell',
+            runCmd: (ctx) => `pwsh -NoLogo -File "${ctx.filePath}"`,
+            pkgName: 'PowerShell (pwsh)',
+        },
+        nim: {
+            checkCmd: 'nim --version',
+            installCmd: 'pkg install nim',
+            runCmd: (ctx) => `cd "${ctx.dir}" && nim c -r --hints:off -o:"\${TMPDIR:-\$PREFIX/tmp}/nim_out" "${ctx.fileName}"`,
+            pkgName: 'Nim',
+        },
+        clojure: {
+            checkCmd: 'command -v clojure >/dev/null 2>&1 || command -v bb >/dev/null 2>&1',
+            installCmd: 'pkg install clojure',
+            runCmd: (ctx) =>
+                `if command -v bb >/dev/null 2>&1; then bb "${ctx.filePath}"; else clojure -M "${ctx.filePath}"; fi`,
+            pkgName: 'Clojure',
+        },
+        ocaml: {
+            checkCmd: 'ocaml -version',
+            installCmd: 'pkg install ocaml',
+            runCmd: (ctx) => `ocaml "${ctx.filePath}"`,
+            pkgName: 'OCaml',
+        },
+        erlang: {
+            checkCmd: 'escript -version || erl -version',
+            installCmd: 'pkg install erlang',
+            runCmd: (ctx) => `escript "${ctx.filePath}"`,
+            pkgName: 'Erlang',
+        },
+        'objective-c': {
+            checkCmd: 'clang --version',
+            installCmd: 'pkg install clang',
+            runCmd: (ctx) =>
+                `cd "${ctx.dir}" && OUT="\${TMPDIR:-\$PREFIX/tmp}/objc_out" && clang "${ctx.fileName}" -lobjc -o "\$OUT" && (chmod 755 "\$OUT" 2>/dev/null || true) && LK="\${MSCODE_LINKER:-/system/bin/linker64}" && if [ -x "\$LK" ]; then "\$LK" "\$OUT"; else "\$OUT"; fi`,
+            pkgName: 'Objective-C (clang)',
         },
     };
 }
@@ -525,12 +906,28 @@ export function activate(context) {
         const base = buildLangConfig(pm);
         base.py = base.python;
         base.js = base.javascript;
+        base.ts = base.typescript;
         base.rs = base.rust;
         base.rb = base.ruby;
+        base.sh = base.shellscript;
+        base.bash = base.shellscript;
+        base.zsh = base.shellscript;
+        base.kt = base.kotlin;
+        base.cs = base.csharp;
+        base.fs = base.fsharp;
+        base.pl = base.perl;
+        base.ex = base.elixir;
+        base.hs = base.haskell;
+        base.jl = base.julia;
+        base.ps1 = base.powershell;
+        base.clj = base.clojure;
+        base.ml = base.ocaml;
+        base.erl = base.erlang;
+        base.objc = base['objective-c'];
         return base[langId] || null;
     }
 
-    /** Apply user executorMap template placeholders (VS Code Code Runner compatible). */
+    /** Apply user executorMap template placeholders. */
     function applyExecutorTemplate(template, ctx) {
         const dirNoSlash = ctx.dir.replace(/\/+$/, '');
         return String(template)
@@ -542,6 +939,29 @@ export function activate(context) {
             .replace(/\$fullFileName/g, ctx.filePath)
             .replace(/\$file/g, ctx.filePath);
     }
+
+    const LANG_ALIASES = {
+        py: 'python',
+        js: 'javascript',
+        ts: 'typescript',
+        rs: 'rust',
+        rb: 'ruby',
+        sh: 'shellscript',
+        bash: 'shellscript',
+        zsh: 'shellscript',
+        kt: 'kotlin',
+        cs: 'csharp',
+        fs: 'fsharp',
+        pl: 'perl',
+        ex: 'elixir',
+        hs: 'haskell',
+        jl: 'julia',
+        ps1: 'powershell',
+        clj: 'clojure',
+        ml: 'ocaml',
+        erl: 'erlang',
+        objc: 'objective-c',
+    };
 
     /**
      * Resolve the real shell command + short display label.
@@ -556,8 +976,7 @@ export function activate(context) {
         const ext = ctx.fileName.includes('.')
             ? '.' + ctx.fileName.split('.').pop()
             : '';
-        const alias =
-            langId === 'py' ? 'python' : langId === 'js' ? 'javascript' : langId === 'rs' ? 'rust' : langId;
+        const alias = LANG_ALIASES[langId] || langId;
         const customRaw =
             (ext && extMap[ext]) ||
             langMap[langId] ||
@@ -679,33 +1098,25 @@ export function activate(context) {
         }
     }
 
-    async function ensureEnvironment(langId) {
-        if (ongoingInstallations.has(langId)) {
-            console.log(`[Code Runner] Setup for ${langId} already in progress…`);
-            return ongoingInstallations.get(langId);
+    async function ensureEnvironment(langId, backend) {
+        const readyKey = `${langId}:${backend}`;
+        if (readyLangs.has(readyKey)) return { ok: true };
+
+        if (ongoingInstallations.has(readyKey)) {
+            console.log(`[Code Runner] Setup for ${readyKey} already in progress…`);
+            return ongoingInstallations.get(readyKey);
         }
 
         const setupPromise = (async () => {
             try {
-                // Resolve terminal first so check/install run on the right backend
-                const backend = await resolveBackendForLang(langId);
-                if (!backend) {
-                    window.showInformationMessage?.('Code Runner cancelled.');
-                    return false;
-                }
                 const config = await getLangConfig(langId, backend);
-                if (!config) return false;
-
-                const readyKey = `${langId}:${backend}`;
-                if (readyLangs.has(readyKey) || readyLangs.has(langId)) return true;
+                if (!config) return { ok: false, error: `Unsupported language '${langId}'` };
 
                 const checkTask = execTask(config.checkCmd, '/', () => {}, backend);
                 const checkResult = await checkTask.result;
                 if (checkResult && checkResult.exitCode === 0) {
                     readyLangs.add(readyKey);
-                    readyLangs.add(langId);
-                    setRememberedBackend(langId, backend);
-                    return true;
+                    return { ok: true };
                 }
 
                 const pm = pmForBackend(backend);
@@ -722,7 +1133,10 @@ export function activate(context) {
                     `Check "Code Runner: SETUP" output for details.`,
                 );
 
+                let installLog = '';
                 const installTask = execTask(config.installCmd, '/', (data) => {
+                    installLog += data;
+                    if (installLog.length > 4096) installLog = installLog.slice(-2048);
                     setupOut.append(data);
                 }, backend);
 
@@ -737,40 +1151,39 @@ export function activate(context) {
                 if (installResult && installResult.exitCode === 0) {
                     // Re-verify binary is actually reachable (pkg can exit 0 while
                     // PATH / $PREFIX/bin still missing the tool — Java hit this).
-                    const recheck = await execTask(config.checkCmd, '/', () => {}, backend).result;
+                    let recheckOut = '';
+                    const recheck = await execTask(config.checkCmd, '/', (d) => {
+                        recheckOut += d;
+                    }, backend).result;
                     if (recheck && recheck.exitCode === 0) {
                         progress.done(`${config.pkgName} installed!`);
                         setupOut.appendLine(`\n[Done] ${config.pkgName} setup completed.`);
-                        readyLangs.add(`${langId}:${backend}`);
-                        readyLangs.add(langId);
-                        setRememberedBackend(langId, backend);
-                        return true;
+                        readyLangs.add(readyKey);
+                        return { ok: true };
                     }
-                    progress.error('Installed but not found on PATH');
-                    setupOut.appendLine(
-                        `\n[Error] Package installed but check failed: ${config.checkCmd}`,
-                    );
-                    setupOut.appendLine(
-                        `[Hint] For Java try: ls -la "$PREFIX/bin/javac" "$PREFIX/lib/jvm"`,
-                    );
-                    return false;
+                    progress.error('Installed but check failed');
+                    const errMsg = `Package installed but check failed: ${config.checkCmd}`;
+                    setupOut.appendLine(`\n[Error] ${errMsg}`);
+                    if (recheckOut.trim()) {
+                        setupOut.appendLine(recheckOut.trim());
+                    }
+                    return { ok: false, error: recheckOut.trim() || errMsg };
                 }
 
                 progress.error('Setup Failed');
-                setupOut.appendLine(
-                    `\n[Error] Installation failed (exit ${installResult ? installResult.exitCode : 'unknown'}).`,
-                );
-                window.showErrorMessage(`Failed to install ${config.pkgName}. Check Output panel.`);
-                return false;
+                const failLine = `Installation failed (exit ${installResult ? installResult.exitCode : 'unknown'}).`;
+                setupOut.appendLine(`\n[Error] ${failLine}`);
+                const lastLine = installLog.trim().split('\n').slice(-2).join(' ').trim();
+                return { ok: false, error: lastLine || failLine };
             } catch (err) {
                 console.error('[Code Runner] Environment setup error:', err);
-                return false;
+                return { ok: false, error: err?.message || String(err) };
             } finally {
-                ongoingInstallations.delete(langId);
+                ongoingInstallations.delete(readyKey);
             }
         })();
 
-        ongoingInstallations.set(langId, setupPromise);
+        ongoingInstallations.set(readyKey, setupPromise);
         return setupPromise;
     }
 
@@ -793,13 +1206,34 @@ export function activate(context) {
         terminalPriority: {
             python: 'proot',
             java: 'native',
+            kotlin: 'native',
+            scala: 'native',
+            groovy: 'native',
+            clojure: 'native',
             javascript: 'proot',
+            typescript: 'proot',
             c: 'proot',
             cpp: 'proot',
             go: 'proot',
             rust: 'proot',
             ruby: 'proot',
             php: 'proot',
+            shellscript: 'proot',
+            dart: 'proot',
+            csharp: 'proot',
+            lua: 'proot',
+            perl: 'proot',
+            r: 'proot',
+            swift: 'proot',
+            zig: 'proot',
+            elixir: 'proot',
+            haskell: 'proot',
+            julia: 'proot',
+            sql: 'proot',
+            powershell: 'proot',
+            nim: 'proot',
+            ocaml: 'proot',
+            erlang: 'proot',
         },
         lastTerminal: {},
     };
@@ -816,6 +1250,7 @@ export function activate(context) {
         const fileName = pathParts.pop();
         let dir = pathParts.join('/');
         const fileNameNoExt = fileName.split('.').slice(0, -1).join('.') || fileName;
+        const fileExt = getFileExtensionFromName(fileName, langId);
 
         const settings = workspace.getConfiguration('coderunner');
         const forcedLang = (settings.get('defaultLanguage', '') || '').trim().toLowerCase();
@@ -823,17 +1258,6 @@ export function activate(context) {
 
         const customCwd = (settings.get('cwd', '') || '').trim();
         if (customCwd) dir = customCwd;
-
-        // Dual-terminal resolve BEFORE install/run (proot vs native)
-        const backend = await resolveBackendForLang(langId);
-        if (!backend) {
-            return window.showInformationMessage?.('Code Runner cancelled.') || undefined;
-        }
-
-        const config = await getLangConfig(langId, backend);
-        if (!config) {
-            return window.showErrorMessage(`Language '${langId}' not supported by Code Runner.`);
-        }
 
         const clearPrev = settings.get('clearPreviousOutput', DEFAULTS.clearPreviousOutput);
         const runInTerminal = settings.get('runInTerminal', DEFAULTS.runInTerminal);
@@ -848,91 +1272,136 @@ export function activate(context) {
             } catch (_) {}
         }
 
-        // ensureEnvironment will resolve backend again (uses memory / same policy)
-        const isReady = await ensureEnvironment(langId);
-        if (!isReady) return;
+        // Resolve backend without mutating global terminal settings
+        let backend = await resolveBackendForLang(langId, fileExt);
+        if (!backend) {
+            return window.showInformationMessage?.('Code Runner cancelled.') || undefined;
+        }
 
-        let workspaceRoot = dir;
-        try {
-            const folders = workspace.workspaceFolders;
-            if (folders && folders.length > 0) {
-                const rootUri = folders[0].uri || folders[0];
-                workspaceRoot = decodeURIComponent(String(rootUri).replace(/^file:\/\//, ''));
+        const runAttempt = async (targetBackend, allowFallbackOnError) => {
+            const config = await getLangConfig(langId, targetBackend);
+            if (!config) {
+                window.showErrorMessage(`Language '${langId}' not supported by Code Runner.`);
+                return;
             }
-        } catch (_) {}
 
-        const ctx = { filePath, dir, fileName, fileNameNoExt, workspaceRoot };
-        const resolved = resolveRunCommand(langId, config, ctx, settings);
-        let cmd = resolved.cmd;
-        let shown = resolved.shown;
+            const envRes = await ensureEnvironment(langId, targetBackend);
+            if (!envRes?.ok) {
+                if (allowFallbackOnError && typeof terminalSwitch?.offerFallbackOnError === 'function') {
+                    const retry = await terminalSwitch.offerFallbackOnError({
+                        currentBackend: targetBackend,
+                        fileExtension: fileExt,
+                        title: `Code Runner (${config.pkgName})`,
+                        errorSummary: envRes?.error,
+                    });
+                    if (retry?.retry) {
+                        return await runAttempt(retry.backend, false);
+                    }
+                }
+                window.showErrorMessage(`Failed to prepare ${config.pkgName}. Check Output panel.`);
+                return;
+            }
 
-        // Interactive terminal: use backend-safe terminalCmd (e.g. /tmp/a.out on Alpine
-        // proot so /storage/emulated/0 noexec never fails, clang+run on native).
-        // Output panel / tasks.execute: MUST use full runCmd; displayCmd is label-only.
-        if (runInTerminal) {
-            if (!resolved.isCustom) {
-                if (typeof config.terminalCmd === 'function') {
-                    cmd = config.terminalCmd(ctx);
-                    shown = cmd;
-                } else if (typeof config.displayCmd === 'function') {
-                    cmd = config.displayCmd(ctx);
-                    shown = cmd;
+            let workspaceRoot = dir;
+            try {
+                const folders = workspace.workspaceFolders;
+                if (folders && folders.length > 0) {
+                    const rootUri = folders[0].uri || folders[0];
+                    workspaceRoot = decodeURIComponent(String(rootUri).replace(/^file:\/\//, ''));
+                }
+            } catch (_) {}
+
+            const ctx = { filePath, dir, fileName, fileNameNoExt, workspaceRoot };
+            const resolved = resolveRunCommand(langId, config, ctx, settings);
+            let cmd = resolved.cmd;
+            let shown = resolved.shown;
+
+            if (runInTerminal) {
+                if (!resolved.isCustom) {
+                    if (typeof config.terminalCmd === 'function') {
+                        cmd = config.terminalCmd(ctx);
+                        shown = cmd;
+                    } else if (typeof config.displayCmd === 'function') {
+                        cmd = config.displayCmd(ctx);
+                        shown = cmd;
+                    }
+                }
+                await runInIntegratedTerminal(cmd, settings, targetBackend);
+                return;
+            }
+
+            if (
+                !resolved.isCustom &&
+                (langId === 'c' || langId === 'cpp') &&
+                typeof config.runCmd === 'function'
+            ) {
+                cmd = config.runCmd(ctx);
+                if (typeof config.displayCmd === 'function') {
+                    shown = config.displayCmd(ctx);
                 }
             }
-            setRememberedBackend(langId, backend);
-            await runInIntegratedTerminal(cmd, settings, backend);
-            return;
-        }
 
-        // Safety: C/C++ output-panel must not run the short ./a.out form
-        if (
-            !resolved.isCustom &&
-            (langId === 'c' || langId === 'cpp') &&
-            typeof config.runCmd === 'function'
-        ) {
-            cmd = config.runCmd(ctx);
-            if (typeof config.displayCmd === 'function') {
-                shown = config.displayCmd(ctx);
+            if (!cmd || !String(cmd).trim()) {
+                return window.showErrorMessage('Code Runner: empty run command.');
             }
-        }
 
-        if (!cmd || !String(cmd).trim()) {
-            return window.showErrorMessage('Code Runner: empty run command.');
-        }
+            const out = getOutputChannel(langId);
+            out.show();
+            if (clearPrev) out.clear();
 
-        const out = getOutputChannel(langId);
-        out.show();
-        if (clearPrev) out.clear();
+            if (showRunning) {
+                out.appendLine(`[Running] ${shown}`);
+            }
+            const startTime = Date.now();
+            const filter = makeOutputFilter(showCompile);
+            let capturedRunOut = '';
 
-        if (showRunning) {
-            out.appendLine(`[Running] ${shown}`);
-        }
-        const startTime = Date.now();
-        const filter = makeOutputFilter(showCompile);
+            const task = execTask(cmd, '/', (data) => {
+                capturedRunOut += data;
+                if (capturedRunOut.length > 8192) capturedRunOut = capturedRunOut.slice(-4096);
+                filter(data, (s) => out.append(s));
+            }, targetBackend);
 
-        // cwd '' — cmd already contains cd; avoid sdcard as process cwd side-effects
-        const task = execTask(cmd, '/', (data) => {
-            filter(data, (s) => out.append(s));
-        }, backend);
+            out.onDidKill(() => {
+                task.kill();
+                out.appendLine(`\n[Process Killed by User]`);
+            });
 
-        // Remember choice so next run of this language skips the switch dialog
-        setRememberedBackend(langId, backend);
+            const { exitCode } = await task.result;
+            out.clearKillHandler();
 
-        out.onDidKill(() => {
-            task.kill();
-            out.appendLine(`\n[Process Killed by User]`);
-        });
+            filter('\n', (s) => out.append(s));
 
-        const { exitCode } = await task.result;
-        out.clearKillHandler();
+            if (showDone) {
+                const timeTaken = ((Date.now() - startTime) / 1000).toFixed(3);
+                out.appendLine(`\n[Done] exited with code=${exitCode} in ${timeTaken} seconds`);
+            }
 
-        // flush filter remainder
-        filter('\n', (s) => out.append(s));
+            // If runtime/linker/tool failed on current backend, offer "Try on <other>" with session checkbox
+            const isRuntimeEnvFailure =
+                exitCode !== 0 &&
+                (exitCode === 127 ||
+                    exitCode === 126 ||
+                    /CANNOT LINK|dlopen failed|not found|Exec format error|Permission denied/i.test(capturedRunOut));
 
-        if (showDone) {
-            const timeTaken = ((Date.now() - startTime) / 1000).toFixed(3);
-            out.appendLine(`\n[Done] exited with code=${exitCode} in ${timeTaken} seconds`);
-        }
+            if (
+                isRuntimeEnvFailure &&
+                allowFallbackOnError &&
+                typeof terminalSwitch?.offerFallbackOnError === 'function'
+            ) {
+                const retry = await terminalSwitch.offerFallbackOnError({
+                    currentBackend: targetBackend,
+                    fileExtension: fileExt,
+                    title: `Code Runner (${config.pkgName})`,
+                    errorSummary: capturedRunOut.trim().split('\n').slice(-2).join(' '),
+                });
+                if (retry?.retry) {
+                    return await runAttempt(retry.backend, false);
+                }
+            }
+        };
+
+        await runAttempt(backend, true);
     };
 
     const resetSettings = async () => {
@@ -951,21 +1420,33 @@ export function activate(context) {
     commands.registerCommand('coderunner.run', executeCode);
     commands.registerCommand('coderunner.resetSettings', resetSettings);
 
-    const supportedLangs =
-        'editorLangId == python || editorLangId == py || editorLangId == javascript || editorLangId == js || editorLangId == c || editorLangId == cpp || editorLangId == java || editorLangId == go || editorLangId == rust || editorLangId == rs || editorLangId == ruby || editorLangId == rb || editorLangId == php';
+    const supportedLangs = [
+        'python', 'py', 'javascript', 'js', 'typescript', 'ts',
+        'c', 'cpp', 'objective-c', 'objc',
+        'java', 'kotlin', 'kt', 'scala', 'groovy', 'clojure', 'clj',
+        'dart', 'go', 'rust', 'rs', 'ruby', 'rb', 'php',
+        'shellscript', 'bash', 'sh', 'shell', 'zsh',
+        'csharp', 'cs', 'fsharp', 'fs',
+        'lua', 'perl', 'pl', 'r', 'swift', 'zig',
+        'elixir', 'ex', 'haskell', 'hs', 'julia', 'jl',
+        'sql', 'powershell', 'ps1', 'nim', 'ocaml', 'ml', 'erlang', 'erl',
+    ]
+        .map((id) => `editorLangId == ${id}`)
+        .join(' || ');
 
     const runMenu = menus.registerItem('editor/title', {
         id: 'run',
         label: 'Run Code',
         icon: 'play',
         order: -1000,
-        when: supportedLangs,
+        showOnlyWhenSubOptionAvailable: true,
         children: [
             {
                 id: 'coderunner.run-action',
                 label: 'Run with Code Runner',
                 icon: 'play',
                 order: 1,
+                when: supportedLangs,
                 onClick: () => commands.executeCommand('coderunner.run'),
             },
         ],
