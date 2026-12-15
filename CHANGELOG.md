@@ -3,7 +3,7 @@
 All notable changes to the "Code Runner" extension will be documented in this file.
 
 ## 1.2.1
-* ***Python Delegation***
+* ***Code Runner Play Button fix***
 ## 1.2.0
 * ***FIX: Run-Button not showing in Some Language***
 ## 1.0.10
